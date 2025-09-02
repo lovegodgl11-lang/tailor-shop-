@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en" class=""><head><script>window.livecodes = window.livecodes || {};</script><title>Untitled Project</title><meta name="title" content="Untitled Project"><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0"><link rel="stylesheet" href="./style.css"><script src="https://cdn.jsdelivr.net/npm/es-module-shims@1.10.0/dist/es-module-shims.js" async=""></script><script type="importmap">{
+  "imports": {}
+}</script></head><body>
+
+
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tailor Shop Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+            color: #1f2937;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+        }
+        .container {
+            max-width: 600px;
+            margin: auto;
+            background-color: #ffffff;
+            border-radius: 1.5rem;
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .tab-button.active {
+            background-color: #6366f1;
+            color: #ffffff;
+            font-weight: 600;
+        }
+        .tab-button:hover:not(.active) {
+            background-color: #e5e7eb;
+        }
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            line-height: 1.5rem;
+            transition: all 0.2s;
+        }
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: #6366f1;
+            box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.5);
+        }
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 9999px;
+            font-weight: 500;
+            font-size: 0.875rem;
+        }
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background-color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.2);
+            width: 90%;
+            max-width: 400px;
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        .urgent-icon {
+            color: #dc2626;
+            animation: pulse 1.5s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.5; }
+        }
+        .reminder-icon {
+            color: #f97316;
+        }
+        /* Added for scrolling capability */
+        .content-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 1.5rem;
+        }
+    </style>
+
+
+
+    <div class="container">
+
+        <!-- Header and Navigation -->
+        <header class="text-center p-6 pb-0">
+            <h1 class="text-3xl font-bold text-gray-800">Tailor Shop Manager</h1>
+        </header>
+
+        <nav class="flex justify-around bg-gray-100 p-2 rounded-xl m-6 mb-0">
+            <button id="tab-dashboard" class="tab-button w-1/5 py-2 px-4 rounded-lg transition-colors duration-200 active">Dashboard</button>
+            <button id="tab-entry" class="tab-button w-1/5 py-2 px-4 rounded-lg transition-colors duration-200">Order Entry</button>
+            <button id="tab-delivery" class="tab-button w-1/5 py-2 px-4 rounded-lg transition-colors duration-200">Delivery Status</button>
+            <button id="tab-ledger" class="tab-button w-1/5 py-2 px-4 rounded-lg transition-colors duration-200">खाता बही</button>
+            <button id="tab-settings" class="tab-button w-1/5 py-2 px-4 rounded-lg transition-colors duration-200">Settings</button>
+        </nav>
+
+        <!-- Main Content Area -->
+        <main id="app-content" class="content-area">
+            <!-- Content will be rendered here by JavaScript -->
+        </main>
+        
+        <!-- Toast/Message Box for user feedback -->
+        <div id="toast" class="fixed bottom-6 right-6 bg-gray-800 text-white px-4 py-3 rounded-xl shadow-lg transition-opacity duration-300 opacity-0 hidden">
+            <p id="toast-message"></p>
+        </div>
+    </div>
+
+    <!-- QR Code Scan Modal -->
+    <div id="qr-scan-modal" class="modal">
+        <div class="modal-content text-center">
+            <h3 class="text-xl font-bold mb-4">ऑर्डर नंबर दर्ज करें</h3>
+            <p class="text-gray-600 mb-4">कृपया QR कोड पर मुद्रित ऑर्डर नंबर दर्ज करें।</p>
+            <input type="text" id="modal-order-number" class="form-input mb-4" placeholder="उदाहरण: #101" required="">
+            <div class="flex justify-center space-x-4">
+                <button id="modal-search-btn" class="bg-indigo-600 text-white font-semibold py-2 px-4 rounded-lg hover:bg-indigo-700 transition-colors duration-200">
+                    खोजें
+                </button>
+                <button id="modal-cancel-btn" class="bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-lg hover:bg-gray-400 transition-colors duration-200">
+                    वापस जाएं
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Check for localStorage support
+        if (typeof(Storage) === "undefined") {
+            showToast("Your browser does not support local storage. Please update it.", 'error');
+        }
+
+        let orders = [];
+        let settings = {
+            items: ['Jacket', 'Shirt', 'Suit', 'Pants', 'Kurta'],
+            measurements: {
+                Jacket: ['Length', 'Shoulder', 'Chest', 'Sleeve'],
+                Shirt: ['Length', 'Shoulder', 'Chest', 'Sleeve', 'Collar'],
+                Pants: ['Waist', 'Inseam', 'Thigh'],
+                Suit: ['Jacket Length', 'Jacket Shoulder', 'Jacket Chest', 'Pant Waist', 'Pant Inseam'],
+                Kurta: ['Length', 'Shoulder', 'Chest', 'Sleeve']
+            }
+        };
+
+        // --- Utility Functions ---
+
+        // Function to show a toast message
+        function showToast(message) {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+            toast.classList.add('opacity-100');
+            setTimeout(() => {
+                toast.classList.remove('opacity-100');
+                toast.classList.add('opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // Function to save data to localStorage
+        function saveData() {
+            localStorage.setItem('tailorOrders', JSON.stringify(orders));
+            localStorage.setItem('tailorSettings', JSON.stringify(settings));
+        }
+
+        // Function to load data from localStorage
+        function loadData() {
+            const storedOrders = localStorage.getItem('tailorOrders');
+            if (storedOrders) {
+                orders = JSON.parse(storedOrders);
+            }
+            const storedSettings = localStorage.getItem('tailorSettings');
+            if (storedSettings) {
+                settings = JSON.parse(storedSettings);
+            }
+        }
+
+        // --- View Rendering Functions ---
+
+        function renderDashboard() {
+            const completedOrders = orders.filter(o => o.status === 'Completed').length;
+            const pendingOrders = orders.filter(o => o.status === 'Pending').length;
+            const totalOrders = orders.length;
+            const totalIncome = orders.filter(o => o.status === 'Completed').reduce((sum, order) => sum + Number(order.charges), 0);
+
+            const html = `
+                <div class="space-y-6">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="bg-indigo-100 p-4 rounded-xl shadow-sm">
+                            <h3 class="text-lg font-semibold text-indigo-700">कुल ऑर्डर</h3>
+                            <p class="text-4xl font-bold text-indigo-800">${totalOrders}</p>
+                        </div>
+                        <div class="bg-green-100 p-4 rounded-xl shadow-sm">
+                            <h3 class="text-lg font-semibold text-green-700">पूरे हुए ऑर्डर</h3>
+                            <p class="text-4xl font-bold text-green-800">${completedOrders}</p>
+                        </div>
+                        <div class="bg-yellow-100 p-4 rounded-xl shadow-sm">
+                            <h3 class="text-lg font-semibold text-yellow-700">बाकी ऑर्डर</h3>
+                            <p class="text-4xl font-bold text-yellow-800">${pendingOrders}</p>
+                        </div>
+                        <div class="bg-blue-100 p-4 rounded-xl shadow-sm">
+                            <h3 class="text-lg font-semibold text-blue-700">कुल आय</h3>
+                            <p class="text-4xl font-bold text-blue-800">₹${totalIncome.toLocaleString('en-IN')}</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            document.getElementById('app-content').innerHTML = html;
+        }
+
+        function renderOrderEntry(orderToEdit = null) {
+            const isEditing = orderToEdit !== null;
+            const html = `
+                <form id="order-form" class="space-y-4">
+                    ${isEditing ? `<input type="hidden" id="order-id" value="${orderToEdit.id}">` : ''}
+                    <div>
+                        <label for="customerName" class="block text-sm font-medium text-gray-700">ग्राहक का नाम</label>
+                        <input type="text" id="customerName" name="customerName" class="mt-1 form-input" value="${isEditing ? orderToEdit.customerName : ''}" required>
+                    </div>
+                    <div>
+                        <label for="customerPhone" class="block text-sm font-medium text-gray-700">फ़ोन नंबर</label>
+                        <input type="tel" id="customerPhone" name="customerPhone" class="mt-1 form-input" value="${isEditing ? orderToEdit.phone : ''}">
+                    </div>
+                    <div>
+                        <label for="item" class="block text-sm font-medium text-gray-700">आइटम</label>
+                        <select id="item" name="item" class="mt-1 form-select" required>
+                            <option value="">कोई आइटम चुनें</option>
+                            ${settings.items.map(item => `<option value="${item}" ${isEditing && orderToEdit.item === item ? 'selected' : ''}>${item}</option>`).join('')}
+                        </select>
+                    </div>
+                    <div>
+                        <label for="quantity" class="block text-sm font-medium text-gray-700">मात्रा (नग)</label>
+                        <input type="number" id="quantity" name="quantity" class="mt-1 form-input" value="${isEditing ? orderToEdit.quantity : 1}" min="1" required>
+                    </div>
+                    <div>
+                        <label for="color" class="block text-sm font-medium text-gray-700">रंग</label>
+                        <input type="text" id="color" name="color" class="mt-1 form-input" value="${isEditing ? orderToEdit.color : ''}">
+                    </div>
+                    <div>
+                        <label for="measurements" class="block text-sm font-medium text-gray-700">माप और बदलाव</label>
+                        <textarea id="measurements" name="measurements" rows="5" class="mt-1 form-textarea" required>${isEditing ? orderToEdit.measurements : ''}</textarea>
+                    </div>
+                    <div>
+                        <label for="pickupDate" class="block text-sm font-medium text-gray-700">पिकअप की तारीख</label>
+                        <input type="date" id="pickupDate" name="pickupDate" class="mt-1 form-input" value="${isEditing ? orderToEdit.pickupDate : ''}" required>
+                    </div>
+                    <div>
+                        <label for="charges" class="block text-sm font-medium text-gray-700">चार्ज (₹)</label>
+                        <input type="number" id="charges" name="charges" class="mt-1 form-input" value="${isEditing ? orderToEdit.charges : ''}" required>
+                    </div>
+                    <div>
+                        <label for="notes" class="block text-sm font-medium text-gray-700">विशेष नोट्स</label>
+                        <textarea id="notes" name="notes" rows="3" class="mt-1 form-textarea">${isEditing ? (orderToEdit.notes || '') : ''}</textarea>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <input type="checkbox" id="is-urgent" name="isUrgent" class="rounded text-indigo-600 focus:ring-indigo-500" ${isEditing && orderToEdit.isUrgent ? 'checked' : ''}>
+                        <label for="is-urgent" class="text-sm font-medium text-gray-700">यह तत्काल (Urgent) है</label>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        <button type="button" id="fill-example-data-btn" class="flex-grow bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors duration-200 hover:bg-gray-300">
+                            उदाहरण डेटा भरें
+                        </button>
+                        <button type="submit" class="flex-grow bg-indigo-600 text-white font-semibold py-3 px-4 rounded-lg hover:bg-indigo-700 transition-colors duration-200">
+                            ${isEditing ? 'ऑर्डर अपडेट करें' : 'ऑर्डर सेव करें'}
+                        </button>
+                    </div>
+                </form>
+            `;
+            document.getElementById('app-content').innerHTML = html;
+            
+            document.getElementById('order-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                
+                let orderNumber;
+                if (isEditing) {
+                    orderNumber = orderToEdit.orderNumber;
+                } else {
+                    const lastOrder = orders.length > 0 ? orders[orders.length - 1] : null;
+                    const lastOrderNum = lastOrder ? parseInt(lastOrder.orderNumber.replace('#', '')) : 100;
+                    orderNumber = `#${lastOrderNum + 1}`;
+                }
+
+                const orderData = {
+                    id: isEditing ? orderToEdit.id : Date.now(),
+                    orderNumber: orderNumber,
+                    customerName: document.getElementById('customerName').value,
+                    phone: document.getElementById('customerPhone').value,
+                    item: document.getElementById('item').value,
+                    quantity: document.getElementById('quantity').value,
+                    color: document.getElementById('color').value,
+                    measurements: document.getElementById('measurements').value,
+                    pickupDate: document.getElementById('pickupDate').value,
+                    charges: document.getElementById('charges').value,
+                    notes: document.getElementById('notes').value,
+                    isUrgent: document.getElementById('is-urgent').checked,
+                    status: isEditing ? orderToEdit.status : 'Pending',
+                    amountPaid: isEditing ? orderToEdit.amountPaid : 0,
+                    reminderSet: isEditing ? orderToEdit.reminderSet : false,
+                };
+                
+                if (isEditing) {
+                    const index = orders.findIndex(o => o.id === orderData.id);
+                    if (index !== -1) {
+                        orders[index] = orderData;
+                    }
+                    showToast("ऑर्डर सफलतापूर्वक अपडेट हो गया!");
+                } else {
+                    orders.push(orderData);
+                    showToast(`नया ऑर्डर सेव हो गया! ऑर्डर नंबर है: ${orderNumber}`);
+                }
+                
+                saveData();
+                renderDeliveryStatus();
+                setActiveTab('tab-delivery');
+            });
+
+            document.getElementById('fill-example-data-btn').addEventListener('click', () => {
+                document.getElementById('customerName').value = "राहुल";
+                document.getElementById('customerPhone').value = "9876543210";
+                document.getElementById('item').value = "Shirt";
+                document.getElementById('quantity').value = "2";
+                document.getElementById('color').value = "नीला";
+                document.getElementById('measurements').value = "लंबाई: 28\nस्लीव: 24\nकलर: 15";
+                document.getElementById('charges').value = "450";
+                document.getElementById('notes').value = "अल्टरेशन की ज़रूरत है।";
+                document.getElementById('is-urgent').checked = true;
+                showToast("उदाहरण डेटा सफलतापूर्वक भर गया!");
+            });
+
+            document.getElementById('item').addEventListener('change', (e) => {
+                const selectedItem = e.target.value;
+                if (settings.measurements[selectedItem]) {
+                    document.getElementById('measurements').value = settings.measurements[selectedItem].map(m => `${m}: `).join('\n');
+                } else {
+                    document.getElementById('measurements').value = '';
+                }
+            });
+            if (isEditing) {
+                const selectedItem = orderToEdit.item;
+                if (settings.measurements[selectedItem] && !orderToEdit.measurements) {
+                    document.getElementById('measurements').value = settings.measurements[selectedItem].map(m => `${m}: `).join('\n');
+                }
+            }
+        }
+
+        function renderDeliveryStatus() {
+            const today = new Date().toISOString().slice(0, 10);
+            
+            const html = `
+                <div class="mb-4">
+                    <input type="text" id="search-input" class="form-input" placeholder="ऑर्डर नंबर, नाम, फोन या आइटम से खोजें...">
+                </div>
+                <div class="mb-4">
+                    <button id="scan-qr-btn" class="w-full bg-gray-200 text-gray-800 font-semibold py-3 px-4 rounded-lg transition-colors duration-200 hover:bg-gray-300">
+                        QR कोड स्कैन करें (अनुकरण)
+                    </button>
+                </div>
+                <div id="orders-list" class="space-y-4"></div>
+            `;
+            document.getElementById('app-content').innerHTML = html;
+
+            const searchInput = document.getElementById('search-input');
+            searchInput.addEventListener('input', () => {
+                const searchTerm = searchInput.value.toLowerCase();
+                const filteredOrders = orders.filter(order => 
+                    (order.orderNumber && order.orderNumber.toLowerCase().includes(searchTerm)) ||
+                    order.customerName.toLowerCase().includes(searchTerm) ||
+                    order.phone.toLowerCase().includes(searchTerm) ||
+                    order.item.toLowerCase().includes(searchTerm)
+                );
+                displayOrders(filteredOrders, today);
+            });
+
+            const qrModal = document.getElementById('qr-scan-modal');
+            const qrInput = document.getElementById('modal-order-number');
+            const searchBtn = document.getElementById('modal-search-btn');
+            const cancelBtn = document.getElementById('modal-cancel-btn');
+
+            document.getElementById('scan-qr-btn').addEventListener('click', () => {
+                qrModal.style.display = 'flex';
+                qrInput.focus();
+            });
+
+            searchBtn.addEventListener('click', () => {
+                const orderIdToSearch = qrInput.value.trim();
+                if (orderIdToSearch) {
+                    searchInput.value = orderIdToSearch;
+                    const event = new Event('input');
+                    searchInput.dispatchEvent(event);
+                    qrModal.style.display = 'none';
+                    qrInput.value = '';
+                }
+            });
+
+            cancelBtn.addEventListener('click', () => {
+                qrModal.style.display = 'none';
+                qrInput.value = '';
+            });
+
+            displayOrders(orders, today);
+        }
+
+        function displayOrders(ordersToDisplay, today) {
+            const ordersList = document.getElementById('orders-list');
+            if (ordersToDisplay.length === 0) {
+                ordersList.innerHTML = `
+                    <div class="text-center text-gray-500 py-10">
+                        <p class="mb-2">कोई मैचिंग ऑर्डर नहीं मिला।</p>
+                        <p>नया ऑर्डर जोड़ने के लिए ऑर्डर एंट्री टैब पर जाएं।</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const sortedOrders = [...ordersToDisplay].sort((a, b) => {
+                if (a.isUrgent && !b.isUrgent) return -1;
+                if (!a.isUrgent && b.isUrgent) return 1;
+                return new Date(a.pickupDate) - new Date(b.pickupDate);
+            });
+            
+            const html = sortedOrders.map(order => {
+                const isOverdue = order.status === 'Pending' && order.pickupDate < today;
+                const quantity = order.quantity || 1;
+                const color = order.color || '';
+                
+                return `
+                <div class="bg-gray-50 p-4 rounded-xl mb-4 flex flex-col sm:flex-row items-center justify-between shadow-sm ${isOverdue ? 'border-l-4 border-red-500' : ''}">
+                    <div class="flex-grow space-y-1">
+                        <div class="flex items-center space-x-2">
+                            <p class="text-lg font-bold text-gray-800">${order.orderNumber}</p>
+                            ${order.isUrgent ? `<span title="Urgent" class="urgent-icon text-xl font-bold">★</span>` : ''}
+                            ${order.reminderSet ? `<span title="Reminder Set" class="reminder-icon text-xl font-bold">🔔</span>` : ''}
+                        </div>
+                        <p class="text-lg font-semibold text-gray-800">${order.customerName} - ${quantity} x ${order.item} ${color ? `(${color})` : ''}</p>
+                        <p class="text-sm text-gray-500">पिकअप: ${order.pickupDate}</p>
+                        <p class="text-sm text-gray-500">फ़ोन: ${order.phone || 'N/A'}</p>
+                        ${order.notes ? `<p class="text-xs text-gray-700 mt-2"><b>नोट्स:</b> ${order.notes}</p>` : ''}
+                        ${isOverdue ? `<p class="text-xs font-bold text-red-600 animate-pulse mt-2">लेट हो गया है!</p>` : ''}
+                    </div>
+                    <div class="flex-shrink-0 mt-4 sm:mt-0 sm:ml-4">
+                        <span class="status-badge ${order.status === 'Completed' ? 'bg-green-100 text-green-800' : 'bg-yellow-100 text-yellow-800'}">
+                            ${order.status === 'Completed' ? 'पूरा हुआ' : 'बाकी है'}
+                        </span>
+                    </div>
+                    <div class="flex flex-col sm:flex-row space-y-2 sm:space-y-0 sm:space-x-2 mt-4 sm:mt-0">
+                        <button onclick="editOrder(${order.id})" class="px-4 py-2 bg-gray-200 text-gray-800 rounded-lg text-sm transition-colors duration-200 hover:bg-gray-300">एडिट</button>
+                        <button onclick="setReminder(${order.id})" class="px-4 py-2 bg-orange-500 text-white rounded-lg text-sm transition-colors duration-200 hover:bg-orange-600">रिमाइंडर सेट करें</button>
+                        <button onclick="updateStatus(${order.id})" class="px-4 py-2 ${order.status === 'Completed' ? 'bg-indigo-300 cursor-not-allowed' : 'bg-indigo-600'} text-white rounded-lg text-sm transition-colors duration-200 hover:bg-indigo-700" ${order.status === 'Completed' ? 'disabled' : ''}>
+                            पूरा हुआ मार्क करें
+                        </button>
+                        <button onclick="deleteOrder(${order.id})" class="px-4 py-2 bg-red-600 text-white rounded-lg text-sm transition-colors duration-200 hover:bg-red-700">डिलीट</button>
+                    </div>
+                </div>
+                `;
+            }).join('');
+            ordersList.innerHTML = html;
+        }
+
+        function renderLedger() {
+            const customerData = {};
+
+            orders.forEach(order => {
+                const customerName = order.customerName;
+                if (!customerData[customerName]) {
+                    customerData[customerName] = {
+                        totalCharges: 0,
+                        totalPaid: 0,
+                        orders: [],
+                    };
+                }
+                customerData[customerName].totalCharges += Number(order.charges);
+                customerData[customerName].totalPaid += Number(order.amountPaid);
+                customerData[customerName].orders.push(order);
+            });
+
+            const html = `
+                <div class="space-y-6">
+                    ${Object.keys(customerData).length === 0 ? `
+                        <div class="text-center text-gray-500 py-10">
+                            <p>कोई ग्राहक डेटा उपलब्ध नहीं है।</p>
+                            <p>नए ग्राहक ऑर्डर एंट्री टैब में जोड़ें।</p>
+                        </div>
+                    ` : Object.keys(customerData).map(name => {
+                        const data = customerData[name];
+                        const balance = data.totalCharges - data.totalPaid;
+                        const hasOrders = data.orders.length > 0;
+                        return `
+                            <div class="bg-gray-50 p-4 rounded-xl shadow-sm">
+                                <h3 class="text-xl font-bold text-gray-800 mb-2">${name}</h3>
+                                <div class="flex justify-between items-center text-sm font-medium text-gray-600 mb-2">
+                                    <span>कुल बिल: <span class="text-green-600 font-semibold">₹${data.totalCharges.toLocaleString('en-IN')}</span></span>
+                                    <span>भुगतान किया गया: <span class="text-blue-600 font-semibold">₹${data.totalPaid.toLocaleString('en-IN')}</span></span>
+                                    <span>बकाया: <span class="font-semibold ${balance > 0 ? 'text-red-600' : 'text-green-600'}">₹${balance.toLocaleString('en-IN')}</span></span>
+                                </div>
+                                
+                                <button onclick="toggleDetails('${name}-details')" class="text-sm font-semibold text-indigo-600 hover:text-indigo-800 transition-colors duration-200">
+                                    ऑर्डर विवरण देखें
+                                </button>
+
+                                <div id="${name}-details" class="hidden mt-4 space-y-3">
+                                    ${data.orders.map(order => `
+                                        <div class="bg-gray-100 p-3 rounded-lg flex justify-between items-center text-sm">
+                                            <div>
+                                                <p class="font-semibold">${order.orderNumber} - ${order.item} (${order.quantity})</p>
+                                                <p class="text-gray-500">बिल: ₹${order.charges} | भुगतान: ₹${order.amountPaid} | बकाया: ₹${order.charges - order.amountPaid}</p>
+                                            </div>
+                                            <button onclick="recordPayment(${order.id})" class="bg-green-500 text-white px-3 py-1 rounded-lg text-xs font-semibold hover:bg-green-600 transition-colors duration-200">
+                                                भुगतान दर्ज करें
+                                            </button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+            document.getElementById('app-content').innerHTML = html;
+        }
+
+        function toggleDetails(elementId) {
+            const element = document.getElementById(elementId);
+            element.classList.toggle('hidden');
+        }
+
+        function recordPayment(orderId) {
+            const orderIndex = orders.findIndex(o => o.id === orderId);
+            if (orderIndex !== -1) {
+                const order = orders[orderIndex];
+                const balance = Number(order.charges) - Number(order.amountPaid);
+                if (balance <= 0) {
+                    showToast("इस ऑर्डर का पूरा भुगतान हो चुका है।");
+                    return;
+                }
+                const payment = prompt(`₹${balance} का भुगतान दर्ज करें:`, balance);
+                if (payment !== null && !isNaN(payment) && payment > 0) {
+                    order.amountPaid = Number(order.amountPaid) + Number(payment);
+                    if (order.amountPaid > Number(order.charges)) {
+                        order.amountPaid = Number(order.charges);
+                    }
+                    saveData();
+                    showToast(`₹${payment} का भुगतान दर्ज हो गया।`);
+                    renderLedger();
+                } else if (payment !== null) {
+                    showToast("अवैध भुगतान राशि।");
+                }
+            }
+        }
+
+        function renderSettings() {
+            const html = `
+                <div class="space-y-6">
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">आइटम मैनेज करें</h3>
+                        <p class="text-sm text-gray-600 mb-4">आपके द्वारा बनाए गए आइटम्स की लिस्ट को जोड़ें, एडिट करें या हटाएं।</p>
+                        <div id="items-list" class="space-y-2">
+                            ${settings.items.map(item => `
+                                <div class="flex items-center space-x-2 bg-gray-100 p-2 rounded-lg">
+                                    <input type="text" value="${item}" class="form-input flex-grow" onchange="updateItemName('${item}', this.value)">
+                                    <button onclick="deleteItem('${item}')" class="text-red-500 hover:text-red-700 p-1 rounded-full"><svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm6 0a1 1 0 112 0v6a1 1 0 11-2 0V8z" clip-rule="evenodd" /></svg></button>
+                                </div>
+                            `).join('')}
+                        </div>
+                        <form id="add-item-form" class="mt-4 flex space-x-2">
+                            <input type="text" id="new-item-name" placeholder="नए आइटम का नाम" class="form-input flex-grow" required>
+                            <button type="submit" class="bg-indigo-600 text-white p-2 rounded-lg text-sm font-semibold hover:bg-indigo-700">आइटम जोड़ें</button>
+                        </form>
+                    </div>
+                    
+                    <div>
+                        <h3 class="text-lg font-bold mb-2">माप मैनेज करें</h3>
+                        <p class="text-sm text-gray-600 mb-4">हर आइटम टाइप के लिए माप को कस्टमाइज़ करें।</p>
+                        ${settings.items.map(item => `
+                            <div class="mb-4 p-4 bg-gray-100 rounded-lg">
+                                <h4 class="font-bold text-gray-700 mb-2">${item} Measurements</h4>
+                                <div class="flex flex-wrap gap-2">
+                                    ${(settings.measurements[item] || []).map(measurement => `
+                                        <div class="flex items-center space-x-1 bg-gray-200 px-3 py-1 rounded-full text-sm">
+                                            <span>${measurement}</span>
+                                            <button onclick="deleteMeasurement('${item}', '${measurement}')" class="text-red-500 hover:text-red-700 ml-1"><svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 20 20" fill="currentColor"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd" /></svg></button>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                                <form onsubmit="addMeasurement(event, '${item}')" class="mt-2 flex space-x-2">
+                                    <input type="text" placeholder="एक नया माप जोड़ें" class="form-input text-sm flex-grow" required>
+                                    <button type="submit" class="bg-indigo-600 text-white p-2 rounded-lg text-sm font-semibold hover:bg-indigo-700">जोड़ें</button>
+                                </form>
+                            </div>
+                        `).join('')}
+                    </div>
+
+                    <div class="border-t border-gray-200 pt-6 mt-6">
+                        <h3 class="text-lg font-bold mb-2 text-red-600">खतरा जोन</h3>
+                        <p class="text-sm text-gray-600 mb-4">यह आपके सभी डेटा को हमेशा के लिए डिलीट कर देगा। इस एक्शन को वापस नहीं लिया जा सकता।</p>
+                        <button onclick="clearAllData()" class="bg-red-600 text-white p-3 rounded-lg text-sm font-semibold hover:bg-red-700 w-full sm:w-auto">सारा डेटा क्लियर करें</button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('app-content').innerHTML = html;
+            
+            document.getElementById('add-item-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const newItem = document.getElementById('new-item-name').value;
+                if (!settings.items.includes(newItem)) {
+                    settings.items.push(newItem);
+                    settings.measurements[newItem] = [];
+                    saveData();
+                    renderSettings();
+                }
+                document.getElementById('new-item-name').value = '';
+            });
+        }
+
+        // --- Action Functions for Settings ---
+
+        function updateItemName(oldName, newName) {
+            const index = settings.items.indexOf(oldName);
+            if (index !== -1) {
+                settings.items[index] = newName;
+                settings.measurements[newName] = settings.measurements[oldName];
+                delete settings.measurements[oldName];
+                saveData();
+                renderSettings();
+            }
+        }
+
+        function deleteItem(item) {
+            if (confirm(`क्या आप वाकई "${item}" को हटाना चाहते हैं? यह इसके सभी माप भी हटा देगा।`)) {
+                settings.items = settings.items.filter(i => i !== item);
+                delete settings.measurements[item];
+                saveData();
+                renderSettings();
+            }
+        }
+
+        function addMeasurement(event, item) {
+            event.preventDefault();
+            const input = event.target.querySelector('input');
+            const newMeasurement = input.value.trim();
+            if (newMeasurement && !settings.measurements[item].includes(newMeasurement)) {
+                settings.measurements[item].push(newMeasurement);
+                saveData();
+                renderSettings();
+            }
+            input.value = '';
+        }
+
+        function deleteMeasurement(item, measurement) {
+            settings.measurements[item] = settings.measurements[item].filter(m => m !== measurement);
+            saveData();
+            renderSettings();
+        }
+        
+        function clearAllData() {
+            if (confirm("चेतावनी: यह आपके सभी डेटा को हमेशा के लिए डिलीट कर देगा। क्या आप पूरी तरह से सुनिश्चित हैं? इसे वापस नहीं किया जा सकता।")) {
+                orders = [];
+                settings = {
+                    items: ['Jacket', 'Shirt', 'Suit', 'Pants', 'Kurta'],
+                    measurements: {
+                        Jacket: ['Length', 'Shoulder', 'Chest', 'Sleeve'],
+                        Shirt: ['Length', 'Shoulder', 'Chest', 'Sleeve', 'Collar'],
+                        Pants: ['Waist', 'Inseam', 'Thigh'],
+                        Suit: ['Jacket Length', 'Jacket Shoulder', 'Jacket Chest', 'Pant Waist', 'Pant Inseam'],
+                        Kurta: ['Length', 'Shoulder', 'Chest', 'Sleeve']
+                    }
+                };
+                localStorage.clear();
+                showToast("सारा डेटा क्लियर हो गया है!");
+                renderDashboard();
+                setActiveTab('tab-dashboard');
+            }
+        }
+
+        // --- Action Functions for Orders ---
+
+        function editOrder(id) {
+            const orderToEdit = orders.find(o => o.id === id);
+            if (orderToEdit) {
+                renderOrderEntry(orderToEdit);
+                setActiveTab('tab-entry');
+            }
+        }
+
+        function setReminder(id) {
+            const orderIndex = orders.findIndex(o => o.id === id);
+            if (orderIndex !== -1) {
+                const order = orders[orderIndex];
+                order.reminderSet = !order.reminderSet;
+                saveData();
+                showToast(order.reminderSet ? "रिमाइंडर सेट हो गया है!" : "रिमाइंडर हटा दिया गया है!");
+                renderDeliveryStatus();
+            }
+        }
+
+        function updateStatus(id) {
+            const orderIndex = orders.findIndex(o => o.id === id);
+            if (orderIndex !== -1 && orders[orderIndex].status === 'Pending') {
+                orders[orderIndex].status = 'Completed';
+                saveData();
+                showToast("ऑर्डर पूरा हुआ मार्क किया गया!");
+                renderDeliveryStatus();
+            }
+        }
+
+        function deleteOrder(id) {
+            if (confirm("क्या आप वाकई इस ऑर्डर को हटाना चाहते हैं?")) {
+                orders = orders.filter(o => o.id !== id);
+                saveData();
+                showToast("ऑर्डर सफलतापूर्वक हटाया गया!");
+                renderDeliveryStatus();
+            }
+        }
+
+        // --- Navigation and Initialization ---
+        
+        function setActiveTab(tabId) {
+            document.querySelectorAll('.tab-button').forEach(btn => btn.classList.remove('active'));
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        document.getElementById('tab-dashboard').addEventListener('click', () => {
+            renderDashboard();
+            setActiveTab('tab-dashboard');
+        });
+
+        document.getElementById('tab-entry').addEventListener('click', () => {
+            renderOrderEntry();
+            setActiveTab('tab-entry');
+        });
+
+        document.getElementById('tab-delivery').addEventListener('click', () => {
+            renderDeliveryStatus();
+            setActiveTab('tab-delivery');
+        });
+        
+        document.getElementById('tab-ledger').addEventListener('click', () => {
+            renderLedger();
+            setActiveTab('tab-ledger');
+        });
+
+        document.getElementById('tab-settings').addEventListener('click', () => {
+            renderSettings();
+            setActiveTab('tab-settings');
+        });
+
+        // Initialize the app on page load
+        loadData();
+        renderDashboard();
+    </script>
+
+
+<script src="./script.js"></script></body></html>
